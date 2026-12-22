@@ -1,0 +1,12 @@
+import Link from 'next/link';
+
+export default function NotFound() {
+  return (
+    <div className="empty">
+      <h1>Página não encontrada</h1>
+      <Link className="button primary" href="/">
+        Ir para a vitrine
+      </Link>
+    </div>
+  );
+}

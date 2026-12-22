@@ -1,0 +1,16 @@
+{
+  "name": "Pedidos online e painel (demonstração)",
+  "short_name": "Pedidos demo",
+  "description": "Catálogo com pedidos online e painel de gestão. Lojas e dados fictícios.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf8f6",
+  "theme_color": "#211c19",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

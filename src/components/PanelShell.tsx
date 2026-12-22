@@ -1,0 +1,59 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { ROLE_LABELS } from '@/domain/access';
+import type { Role } from '@/domain/types';
+import { useDemo } from '@/lib/demo-context';
+
+const TABS = [
+  { href: '/painel/', label: 'Pedidos' },
+  { href: '/painel/produtos/', label: 'Produtos' },
+  { href: '/painel/relatorio/', label: 'Relatório' },
+];
+
+export function PanelShell({ children }: { children: React.ReactNode }) {
+  const demo = useDemo();
+  const pathname = usePathname();
+
+  return (
+    <>
+      <div className="panel-bar">
+        <div>
+          <p className="eyebrow">Painel de gestão</p>
+          <p className="panel-shop">{demo?.shop.name ?? '…'}</p>
+        </div>
+        <nav aria-label="Painel">
+          <ul className="tabs">
+            {TABS.map((tab) => (
+              <li key={tab.href}>
+                <Link href={tab.href} aria-current={`${pathname.replace(/\/$/, '')}/` === tab.href ? 'page' : undefined}>
+                  {tab.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <fieldset className="segmented role-switcher">
+          <legend>Perfil (login simulado)</legend>
+          {(['owner', 'staff'] as Role[]).map((role) => (
+            <label key={role}>
+              <input
+                type="radio"
+                name="role"
+                checked={demo?.role === role}
+                disabled={!demo}
+                onChange={() => {
+                  demo?.setRole(role);
+                  demo?.announce(`Perfil: ${ROLE_LABELS[role]} (login simulado).`);
+                }}
+              />
+              <span>{ROLE_LABELS[role]}</span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      {children}
+    </>
+  );
+}
