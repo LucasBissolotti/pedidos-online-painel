@@ -21,6 +21,12 @@ function Manager({ demo }: { demo: Demo }) {
   const { catalog, shop, role } = demo;
   // undefined = formulário fechado; null = produto novo
   const [editing, setEditing] = useState<Product | null | undefined>(undefined);
+  // cada abertura monta um formulário novo: o "close" atrasado do anterior não fecha este
+  const [opening, setOpening] = useState(0);
+  const openForm = (product: Product | null) => {
+    setEditing(product);
+    setOpening((n) => n + 1);
+  };
   const editable = canEditProducts(role);
   const categories = catalog.categories
     .filter((c) => c.shopId === shop.id)
@@ -38,7 +44,7 @@ function Manager({ demo }: { demo: Demo }) {
       <div className="page-title">
         <h1>Produtos</h1>
         {editable && (
-          <button type="button" className="button primary" onClick={() => setEditing(null)}>
+          <button type="button" className="button primary" onClick={() => openForm(null)}>
             <Icon name="plus" />
             Novo produto
           </button>
@@ -69,7 +75,7 @@ function Manager({ demo }: { demo: Demo }) {
                   </span>
                   {editable && (
                     <div className="row-actions">
-                      <button type="button" className="button small" onClick={() => setEditing(product)}>
+                      <button type="button" className="button small" onClick={() => openForm(product)}>
                         Editar<span className="sr-only"> {product.name}</span>
                       </button>
                       <button
@@ -95,6 +101,7 @@ function Manager({ demo }: { demo: Demo }) {
 
       {editing !== undefined && editable && (
         <ProductForm
+          key={opening}
           product={editing}
           categories={categories}
           onClose={() => setEditing(undefined)}

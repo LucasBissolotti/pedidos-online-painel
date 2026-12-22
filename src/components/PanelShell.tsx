@@ -7,14 +7,15 @@ import type { Role } from '@/domain/types';
 import { useDemo } from '@/lib/demo-context';
 
 const TABS = [
-  { href: '/painel/', label: 'Pedidos' },
-  { href: '/painel/produtos/', label: 'Produtos' },
-  { href: '/painel/relatorio/', label: 'Relatório' },
+  { href: '/painel/', label: 'Pedidos', showsOrders: true },
+  { href: '/painel/produtos/', label: 'Produtos', showsOrders: false },
+  { href: '/painel/relatorio/', label: 'Relatório', showsOrders: true },
 ];
 
 export function PanelShell({ children }: { children: React.ReactNode }) {
   const demo = useDemo();
   const pathname = usePathname();
+  const current = TABS.find((tab) => tab.href === `${pathname.replace(/\/$/, '')}/`);
 
   return (
     <>
@@ -27,7 +28,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
           <ul className="tabs">
             {TABS.map((tab) => (
               <li key={tab.href}>
-                <Link href={tab.href} aria-current={`${pathname.replace(/\/$/, '')}/` === tab.href ? 'page' : undefined}>
+                <Link href={tab.href} aria-current={tab === current ? 'page' : undefined}>
                   {tab.label}
                 </Link>
               </li>
@@ -53,6 +54,11 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
           ))}
         </fieldset>
       </div>
+      {current?.showsOrders && (
+        <p className="hint demo-note">
+          Pedidos de exemplo fictícios, gerados a partir da hora atual, mesmo com a loja fechada.
+        </p>
+      )}
       {children}
     </>
   );

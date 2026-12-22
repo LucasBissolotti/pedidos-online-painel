@@ -155,3 +155,29 @@ test('a capa da loja não sugere que a retirada é cobrada', async ({ page }) =>
     'Retirada sem taxa · Entrega a partir de R$ 6,00',
   );
 });
+
+// o evento "close" do <dialog> chega depois: fechar e reabrir em seguida não pode perder a reabertura
+for (const [path, trigger] of [
+  ['./', 'Bolo de cenoura'],
+  ['./painel/produtos/', 'Novo produto'],
+] as const) {
+  test(`reabrir o diálogo logo depois de fechar mantém ele aberto (${trigger})`, async ({ page }) => {
+    await page.goto(path);
+    const button = page.getByRole('button', { name: trigger, exact: true });
+    await button.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    // fecha e clica de novo na mesma tarefa, antes de o "close" ser entregue
+    const closed = await button.evaluate((el) => {
+      const open = document.querySelector('dialog')!;
+      const delivered = new Promise((resolve) => open.addEventListener('close', resolve, { once: true }));
+      open.close();
+      (el as HTMLButtonElement).click();
+      return delivered.then(() => true);
+    });
+    expect(closed).toBe(true);
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+}

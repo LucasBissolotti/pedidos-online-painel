@@ -1,5 +1,5 @@
 import { priceItem, subtotalOf } from '@/domain/pricing';
-import type { Catalog, ItemSelection, Order, OrderStatus, Shop } from '@/domain/types';
+import type { ArtKind, Catalog, FulfillmentMode, ItemSelection, Order, OrderStatus, Shop } from '@/domain/types';
 import { fixedId } from './catalog';
 import { createRandom, shuffled, type Random } from './random';
 
@@ -8,7 +8,33 @@ const NAMES = [
   'Íris V.', 'João B.', 'Lívia F.', 'Mauro D.', 'Nina A.', 'Otávio G.', 'Paula E.', 'Rafa O.',
 ];
 const STREETS = ['Rua Exemplo', 'Rua das Amostras', 'Avenida Modelo', 'Travessa Fictícia'];
-const NOTES = ['Sem cebola, por favor', 'Caprichar na embalagem', 'Entregar na portaria', 'Pouco açúcar'];
+// observações por tipo de produto (cada loja tem os seus) e por modalidade
+const PRODUCT_NOTES: Record<ArtKind, string[]> = {
+  cake: ['É para um aniversário'],
+  'carrot-cake': ['Pouca cobertura, por favor'],
+  pie: ['É para um aniversário'],
+  candy: ['É para uma festa'],
+  cupcake: ['É para uma festa'],
+  brownie: ['É para presente'],
+  coffee: ['Pouco açúcar'],
+  juice: ['Pouco açúcar', 'Sem gelo'],
+  burger: ['Sem cebola, por favor', 'Molho à parte'],
+  fries: ['Pouco sal, por favor'],
+  rings: ['Bem sequinhos, por favor'],
+  soda: ['Bem gelado, por favor'],
+  water: ['Sem gelo'],
+  box: [],
+};
+const MODE_NOTES: Record<FulfillmentMode, string[]> = {
+  delivery: ['Entregar na portaria', 'Tocar o interfone'],
+  pickup: ['Outra pessoa vai retirar'],
+};
+
+export const noteOptions = (art: ArtKind, mode: FulfillmentMode): string[] => [
+  ...PRODUCT_NOTES[art],
+  ...MODE_NOTES[mode],
+  'Caprichar na embalagem',
+];
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -42,8 +68,14 @@ function makeOrder(
     const [product] = available.splice(Math.floor(random.next() ** 1.7 * available.length), 1);
     return priceItem(catalog, shop.id, randomSelection(catalog, product!.id, random));
   });
-  if (random.next() < 0.2) items[0]!.note = random.pick(NOTES);
+  // sorteada antes da modalidade, para o resto do exemplo não mudar; o texto depende dela
+  const noteDraw = random.next() < 0.2 ? random.next() : null;
   const delivery = random.next() < 0.6;
+  if (noteDraw !== null) {
+    const { art } = products.find((p) => p.id === items[0]!.productId)!;
+    const notes = noteOptions(art, delivery ? 'delivery' : 'pickup');
+    items[0]!.note = notes[Math.floor(noteDraw * notes.length)]!;
+  }
   const zone = delivery ? random.pick(zones) : null;
   const fee = zone?.feeCents ?? 0;
   const id = fixedId(7, sequence);

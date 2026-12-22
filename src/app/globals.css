@@ -1043,6 +1043,10 @@ legend {
   min-height: 36px;
 }
 
+.demo-note {
+  margin-bottom: 12px;
+}
+
 .board {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1280,6 +1284,8 @@ section.panel + section.panel {
 
 .chart-slot {
   display: grid;
+  /* a coluna é a do dia, não a do rótulo: um rótulo largo não alarga a barra */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr 18px;
   justify-items: center;
   gap: 4px;
@@ -1310,6 +1316,13 @@ section.panel + section.panel {
   font-size: 0.7rem;
   color: var(--muted);
   white-space: nowrap;
+}
+
+/* o último rótulo, quando mais largo que o dia, avança só para a esquerda e não sai do gráfico */
+.chart-slot:last-child .chart-label {
+  justify-self: end;
+  min-width: 100%;
+  text-align: center;
 }
 
 .top-products li {
@@ -1564,6 +1577,26 @@ details[open] > summary::before {
 
   .panel {
     padding: 16px;
+  }
+}
+
+/* as quatro colunas da matriz cabem na tela, sem rolagem lateral */
+@media (max-width: 480px) {
+  .matrix {
+    font-size: 0.75rem;
+  }
+
+  .matrix th,
+  .matrix td {
+    padding-inline: 4px;
+  }
+
+  .matrix tr > :first-child {
+    padding-left: 0;
+  }
+
+  .matrix tr > :last-child {
+    padding-right: 0;
   }
 }
 

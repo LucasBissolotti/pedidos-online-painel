@@ -43,6 +43,8 @@ function ShopWindow({ demo }: { demo: Demo }) {
   const [query, setQuery] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [selected, setSelected] = useState<Product | null>(null);
+  // cada abertura monta um diálogo novo: o "close" atrasado do anterior não fecha este
+  const [opening, setOpening] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const hours = catalog.hours.filter((h) => h.shopId === shop.id);
@@ -158,7 +160,14 @@ function ShopWindow({ demo }: { demo: Demo }) {
                     <div className="product-info">
                       <h3>
                         {/* o botão cobre o cartão inteiro (ver .stretched) */}
-                        <button type="button" className="stretched" onClick={() => setSelected(product)}>
+                        <button
+                          type="button"
+                          className="stretched"
+                          onClick={() => {
+                            setSelected(product);
+                            setOpening((n) => n + 1);
+                          }}
+                        >
                           {product.name}
                         </button>
                       </h3>
@@ -187,6 +196,7 @@ function ShopWindow({ demo }: { demo: Demo }) {
 
       {selected && (
         <ProductDialog
+          key={opening}
           catalog={catalog}
           product={selected}
           onClose={() => setSelected(null)}
