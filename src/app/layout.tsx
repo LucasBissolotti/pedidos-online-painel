@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import { DemoBanner, RouteFocus, ServiceWorker, SiteHeader } from '@/components/Chrome';
+import { DemoBanner, RouteFocus, ServiceWorker, SiteFooter, SiteHeader } from '@/components/Chrome';
 import { DemoProvider } from '@/lib/demo-context';
+import '@fontsource-variable/karla/wght.css';
+import '@fontsource/anton/latin-400.css';
+import '@fontsource/young-serif/latin-400.css';
 import './globals.css';
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
@@ -13,7 +16,7 @@ export const metadata: Metadata = {
   icons: { icon: `${base}/icons/icon-192.png`, apple: `${base}/icons/icon-192.png` },
 };
 
-export const viewport: Viewport = { themeColor: '#1f1a17', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#2e0c26', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -26,15 +29,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </a>
           <DemoBanner />
           <SiteHeader />
-          <main id="conteudo" className="container" tabIndex={-1}>
+          <main id="conteudo" tabIndex={-1}>
             {children}
           </main>
-          <footer className="site-footer">
-            <div className="container">
-              Projeto demonstrativo com dados fictícios. Login simulado, sem pagamento e sem envio de
-              mensagens.
-            </div>
-          </footer>
+          <SiteFooter />
           <RouteFocus />
         </DemoProvider>
         <ServiceWorker />

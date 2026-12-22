@@ -8,7 +8,8 @@ import { buildReport, type DaySales } from '@/domain/report';
 import { useDemo, type Demo } from '@/lib/demo-context';
 import { useOrders } from '@/lib/use-orders';
 import { Loading } from './Chrome';
-import { Icon } from './Icon';
+import { EmptyScreen } from './EmptyScreen';
+import { ProductPhoto } from './ProductPhoto';
 
 export function Report() {
   const demo = useDemo();
@@ -18,20 +19,23 @@ export function Report() {
 
   if (!canViewReports(demo.role)) {
     return (
-      <div className="empty">
-        <h1>Relatório restrito</h1>
-        <p className="muted">O faturamento é visível somente para o dono da loja.</p>
-        <button
-          type="button"
-          className="button"
-          onClick={() => {
-            focusTitle.current = true;
-            demo.setRole('owner');
-          }}
-        >
-          Entrar como dono (login simulado)
-        </button>
-      </div>
+      <EmptyScreen
+        title="Relatório restrito"
+        action={
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => {
+              focusTitle.current = true;
+              demo.setRole('owner');
+            }}
+          >
+            Entrar como dono (login simulado)
+          </button>
+        }
+      >
+        O faturamento é visível somente para o dono da loja.
+      </EmptyScreen>
     );
   }
   return (
@@ -83,7 +87,6 @@ function Sales({ demo, titleRef }: { demo: Demo; titleRef: React.Ref<HTMLHeading
           disabled={!report.orderCount}
           onClick={() => download(`vendas-${demo.shop.slug}-${days}d.csv`, ordersToCsv(report.orders, demo.shop.timeZone))}
         >
-          <Icon name="download" />
           Baixar CSV
         </button>
       </div>
@@ -110,16 +113,21 @@ function Sales({ demo, titleRef }: { demo: Demo; titleRef: React.Ref<HTMLHeading
         </div>
       ) : (
         <div className="report-grid">
-          <section className="panel" aria-labelledby="by-day">
+          <section className="report-block" aria-labelledby="by-day">
             <h2 id="by-day">Vendas por dia</h2>
             <BarChart days={report.days} />
           </section>
-          <section className="panel" aria-labelledby="top">
+          <section className="report-block" aria-labelledby="top">
             <h2 id="top">Mais pedidos</h2>
             <ol className="top-products">
               {report.topProducts.map((p) => (
                 <li key={p.productId}>
-                  <span>{p.name}</span>
+                  <ProductPhoto
+                    product={demo.catalog.products.find((product) => product.id === p.productId)}
+                    shopSlug={demo.shop.slug}
+                    decorative
+                  />
+                  <span className="top-name">{p.name}</span>
                   <span className="muted">
                     {p.qty} un. · {formatCents(p.totalCents)}
                   </span>

@@ -1,12 +1,5 @@
-import Link from 'next/link';
+import { EmptyScreen } from '@/components/EmptyScreen';
 
 export default function NotFound() {
-  return (
-    <div className="empty">
-      <h1>Página não encontrada</h1>
-      <Link className="button primary" href="/">
-        Ir para a vitrine
-      </Link>
-    </div>
-  );
+  return <EmptyScreen title="Página não encontrada" />;
 }

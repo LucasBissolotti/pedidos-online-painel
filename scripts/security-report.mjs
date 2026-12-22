@@ -21,7 +21,7 @@ await db.close();
 
 const tests = result.testResults
   .flatMap((file) => file.assertionResults)
-  .map((t) => ({ group: t.ancestorTitles.join(' › '), name: t.title, passed: t.status === 'passed' }));
+  .map((t) => ({ group: t.ancestorTitles.join(' · '), name: t.title, passed: t.status === 'passed' }));
 
 writeFileSync(
   'src/generated/security-report.json',

@@ -135,7 +135,7 @@ test('cada loja enxerga apenas os próprios pedidos', async ({ page }) => {
   const doce = await page.locator('.order-card h3').allInnerTexts();
 
   await page.getByLabel('Loja de demonstração').selectOption({ label: 'Lanches Modelo' });
-  await expect(page.locator('.panel-shop')).toHaveText('Lanches Modelo');
+  await expect(page.getByLabel('Loja de demonstração').locator('option:checked')).toHaveText('Lanches Modelo');
   await expect(page.locator('.order-card').first()).toBeVisible();
   const lanches = await page.locator('.order-card h3').allInnerTexts();
   expect(lanches.filter((code) => doce.includes(code))).toEqual([]);

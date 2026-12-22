@@ -43,7 +43,7 @@ test('PGlite no navegador: uma loja não lê a outra e o preço enviado é ignor
   await expect(result).toContainText('permission denied');
   await attempt('Atendente da Lanches Modelo', 'Ver faturamento da Lanches Modelo');
   await expect(result).toContainText('forbidden');
-  await attempt('Visitante anônimo', 'Enviar pedido com preço adulterado (R$ 0,01)');
+  await attempt('Visitante anônimo', 'Pedido com preço de R$ 0,01');
   await expect(result).toContainText('"total_cents":2100');
   await expectNoAxeViolations(page);
 });

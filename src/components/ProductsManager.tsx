@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { photoLibrary, photoOf } from '@/data/photos';
 import type { ProductDraft } from '@/data/repository';
 import { canEditProducts } from '@/domain/access';
 import { DomainError } from '@/domain/errors';
@@ -8,8 +9,8 @@ import { centsToInput, formatCents, parsePriceToCents } from '@/domain/money';
 import type { Product } from '@/domain/types';
 import { useDemo, type Demo } from '@/lib/demo-context';
 import { Loading } from './Chrome';
-import { Icon } from './Icon';
-import { ProductArt } from './ProductArt';
+import { ProductPhoto } from './ProductPhoto';
+import { Select } from './Select';
 
 export function ProductsManager() {
   const demo = useDemo();
@@ -45,30 +46,28 @@ function Manager({ demo }: { demo: Demo }) {
         <h1>Produtos</h1>
         {editable && (
           <button type="button" className="button primary" onClick={() => openForm(null)}>
-            <Icon name="plus" />
             Novo produto
           </button>
         )}
       </div>
       {!editable && (
         <p className="notice">
-          <Icon name="lock" />O atendente vê os produtos, mas não cria, não edita, não pausa e não muda
-          preço.
+          O atendente vê os produtos, mas não cria, não edita, não pausa e não muda preço.
         </p>
       )}
 
       {categories.map((category) => (
-        <section key={category.id} className="panel" aria-labelledby={`p-${category.id}`}>
+        <section key={category.id} className="shelf" aria-labelledby={`p-${category.id}`}>
           <h2 id={`p-${category.id}`}>{category.name}</h2>
           <ul className="product-rows">
             {products
               .filter((p) => p.categoryId === category.id)
               .map((product) => (
-                <li key={product.id} data-product={product.name}>
-                  <ProductArt art={product.art} />
+                <li key={product.id} data-product={product.name} className={product.active ? '' : 'is-paused'}>
+                  <ProductPhoto product={product} shopSlug={shop.slug} decorative />
                   <div className="product-row-info">
                     <h3>{product.name}</h3>
-                    <p className="muted">{formatCents(product.priceCents)}</p>
+                    <p className="row-price">{formatCents(product.priceCents)}</p>
                   </div>
                   <span className={`status-pill ${product.active ? 'is-open' : 'is-closed'}`}>
                     {product.active ? 'Ativo' : 'Pausado'}
@@ -103,6 +102,8 @@ function Manager({ demo }: { demo: Demo }) {
         <ProductForm
           key={opening}
           product={editing}
+          others={products.filter((p) => p.id !== editing?.id)}
+          shopSlug={shop.slug}
           categories={categories}
           onClose={() => setEditing(undefined)}
           onSave={(draft) => save(draft, `${draft.name} salvo.`)}
@@ -114,11 +115,16 @@ function Manager({ demo }: { demo: Demo }) {
 
 function ProductForm({
   product,
+  others,
+  shopSlug,
   categories,
   onClose,
   onSave,
 }: {
   product: Product | null;
+  /** os outros produtos da loja, para a mesma foto não se repetir */
+  others: Product[];
+  shopSlug: string;
   categories: { id: string; name: string }[];
   onClose(): void;
   onSave(draft: ProductDraft): Promise<void>;
@@ -129,6 +135,7 @@ function ProductForm({
   const [categoryId, setCategoryId] = useState(product?.categoryId ?? categories[0]?.id ?? '');
   const [price, setPrice] = useState(product ? centsToInput(product.priceCents) : '');
   const [active, setActive] = useState(product?.active ?? true);
+  const [art, setArt] = useState(product?.art ?? 'box');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -141,7 +148,7 @@ function ProductForm({
     const priceCents = parsePriceToCents(price);
     if (priceCents === null) return setError('Informe o preço como 12,50.');
     try {
-      await onSave({ id: product?.id, categoryId, name: name.trim(), description, priceCents, active });
+      await onSave({ id: product?.id, categoryId, name: name.trim(), description, priceCents, active, art });
       ref.current?.close();
     } catch (failure) {
       setError(failure instanceof DomainError ? failure.message : 'Não foi possível salvar.');
@@ -149,7 +156,7 @@ function ProductForm({
   }
 
   return (
-    <dialog ref={ref} className="dialog" aria-labelledby="form-product-title" onClose={onClose}>
+    <dialog ref={ref} className="dialog form-dialog" aria-labelledby="form-product-title" onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <div className="dialog-body">
           <h2 id="form-product-title">{product ? 'Editar produto' : 'Novo produto'}</h2>
@@ -162,14 +169,19 @@ function ProductForm({
             <textarea rows={2} maxLength={240} value={description} onChange={(e) => setDescription(e.target.value)} />
           </label>
           <label className="field">
-            <span>Categoria</span>
-            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            <span>
+              Categoria{' '}
+              <span className="tag" aria-hidden="true">
+                escolha na lista
+              </span>
+            </span>
+            <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="field">
             <span>Preço base (R$)</span>
@@ -178,7 +190,33 @@ function ProductForm({
           <label className="choice">
             <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
             <span>Ativo na vitrine</span>
+            <span className="choice-price" aria-hidden="true">
+              {active ? 'Sim' : 'Não'}
+            </span>
           </label>
+          <fieldset className="photo-picker">
+            <legend>Foto</legend>
+            <div>
+              {photoLibrary(shopSlug).map((key) => {
+                // "sem foto" pode repetir: a imagem leva o nome de cada produto
+                const usedBy = key === 'box' ? undefined : others.find((p) => p.art === key);
+                return (
+                  <label key={key} className={usedBy ? 'is-used' : undefined}>
+                    <input
+                      type="radio"
+                      name="art"
+                      checked={art === key}
+                      disabled={Boolean(usedBy) && art !== key}
+                      onChange={() => setArt(key)}
+                    />
+                    <ProductPhoto product={{ art: key, name: name.trim() }} shopSlug={shopSlug} decorative />
+                    <span>{photoOf(key, shopSlug).label}</span>
+                    {usedBy && <small>em uso em {usedBy.name}</small>}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
           {error && (
             <p className="alert" role="alert">
               {error}

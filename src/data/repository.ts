@@ -1,4 +1,4 @@
-import type { Catalog, NewOrderInput, Order, OrderStatus, Role } from '@/domain/types';
+import type { ArtKind, Catalog, NewOrderInput, Order, OrderStatus, Role } from '@/domain/types';
 import type { Receipt } from '@/domain/summary';
 
 export interface ProductDraft {
@@ -9,6 +9,8 @@ export interface ProductDraft {
   description: string;
   priceCents: number;
   active: boolean;
+  /** foto escolhida no painel; ausente mantém a atual (ou fica sem foto, se for novo) */
+  art?: ArtKind;
 }
 
 export interface CreateOrderResult {

@@ -2,15 +2,15 @@
 
 import Link from 'next/link';
 import { useRef, useState } from 'react';
+import { coverOf } from '@/data/photos';
 import { isOpenAt, openingLabel } from '@/domain/hours';
 import { formatCents } from '@/domain/money';
 import { priceItem } from '@/domain/pricing';
 import type { Product } from '@/domain/types';
 import { useDemo, type Demo } from '@/lib/demo-context';
 import { Loading } from './Chrome';
-import { Icon } from './Icon';
-import { ProductArt } from './ProductArt';
 import { ProductDialog } from './ProductDialog';
+import { ProductPhoto } from './ProductPhoto';
 
 const fold = (text: string) =>
   text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -61,138 +61,179 @@ function ShopWindow({ demo }: { demo: Demo }) {
     .filter((p) => !needle || fold(`${p.name} ${p.description}`).includes(needle))
     .sort((a, b) => a.position - b.position);
   const totals = cartTotals(demo);
+  const cover = coverOf(shop.slug);
+  const inCart = [...new Set(demo.cart.map((line) => line.productId))]
+    .slice(0, 3)
+    .map((id) => catalog.products.find((p) => p.id === id));
 
   return (
     <>
-      <section className="shop-hero">
-        <div>
-          <h1>{shop.name}</h1>
-          <p className="muted">{shop.tagline}</p>
-          <p className="shop-meta">
+      <section className="hero">
+        <div className="hero-text">
+          <div className="hero-title">
+            <h1>{shop.name}</h1>
+            <p className="hero-tagline">{shop.tagline}</p>
+          </div>
+          <div className="shop-meta">
             <span className={`status-pill ${accepting ? 'is-open' : 'is-closed'}`}>
               {demo.ignoreHours && !open ? 'Aberto (simulação)' : openingLabel(hours, now, shop.timeZone)}
             </span>
-            <span>Retirada sem taxa · Entrega a partir de {formatCents(Math.min(...fees))}</span>
-          </p>
+            <span>
+              Retirada sem taxa · Entrega a partir de{' '}
+              <span className="nowrap">{formatCents(Math.min(...fees))}</span>
+            </span>
+            {!open && (
+              <button
+                type="button"
+                className="button pop small"
+                onClick={async () => {
+                  await demo.repo.setIgnoreHours(shop.id, !demo.ignoreHours);
+                  await demo.refresh();
+                }}
+              >
+                {demo.ignoreHours ? 'Voltar ao horário real' : 'Simular loja aberta'}
+              </button>
+            )}
+          </div>
         </div>
-        {!open && (
-          <button
-            type="button"
-            className="button"
-            onClick={async () => {
-              await demo.repo.setIgnoreHours(shop.id, !demo.ignoreHours);
-              await demo.refresh();
-            }}
-          >
-            <Icon name="clock" />
-            {demo.ignoreHours ? 'Voltar ao horário real' : 'Simular loja aberta'}
-          </button>
-        )}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="hero-photo" src={cover.src} alt={cover.alt} width={960} height={600} fetchPriority="high" />
       </section>
 
       <div className="filters">
-        <label className="search">
-          <Icon name="search" />
-          <span className="sr-only">Buscar no cardápio</span>
-          <input
-            ref={searchRef}
-            type="search"
-            value={query}
-            placeholder="Buscar no cardápio"
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
-        <div className="chips" role="group" aria-label="Categorias">
-          {[{ id: '', name: 'Tudo' }, ...categories].map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className="chip"
-              aria-pressed={categoryId === c.id}
-              onClick={() => setCategoryId(c.id)}
-            >
-              {c.name}
-            </button>
-          ))}
+        <div className="wrap filters-inner">
+          <div className="chips" role="group" aria-label="Categorias">
+            {[{ id: '', name: 'Tudo' }, ...categories].map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className="chip"
+                aria-pressed={categoryId === c.id}
+                onClick={() => setCategoryId(c.id)}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+          <div className="search">
+            <label>
+              <span>Buscar</span>
+              <span className="sr-only"> no cardápio</span>
+              <input
+                ref={searchRef}
+                type="search"
+                value={query}
+                placeholder="no cardápio"
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            {query && (
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => {
+                  setQuery('');
+                  searchRef.current?.focus();
+                }}
+              >
+                Limpar<span className="sr-only"> a busca</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
-      <p className="sr-only" role="status">
-        {needle ? `${visible.length} produtos encontrados` : ''}
-      </p>
 
-      {visible.length === 0 && (
-        <div className="empty">
-          <p>Nada encontrado{query.trim() ? ` para “${query.trim()}”` : ' nesta categoria'}.</p>
-          <button
-            type="button"
-            className="button"
-            onClick={() => {
-              setQuery('');
-              setCategoryId('');
-              // o botão some junto com o aviso: o foco vai para a busca
-              searchRef.current?.focus();
-            }}
-          >
-            Ver o cardápio completo
-          </button>
-        </div>
-      )}
+      <div className="wrap menu">
+        <p className="sr-only" role="status">
+          {needle ? `${visible.length} produtos encontrados` : ''}
+        </p>
 
-      {categories.map((category) => {
-        const products = visible.filter((p) => p.categoryId === category.id);
-        if (!products.length) return null;
-        return (
-          <section key={category.id} aria-labelledby={`cat-${category.id}`}>
-            <h2 id={`cat-${category.id}`} className="category-title">
-              {category.name}
-            </h2>
-            <ul className="product-grid">
-              {products.map((product) => {
-                const varies = catalog.optionGroups.some(
-                  (g) =>
-                    g.productId === product.id &&
-                    g.minSelect > 0 &&
-                    catalog.options.some((o) => o.groupId === g.id && o.priceDeltaCents > 0),
-                );
-                return (
-                  <li key={product.id} className="product-card">
-                    <ProductArt art={product.art} />
-                    <div className="product-info">
-                      <h3>
-                        {/* o botão cobre o cartão inteiro (ver .stretched) */}
-                        <button
-                          type="button"
-                          className="stretched"
-                          onClick={() => {
-                            setSelected(product);
-                            setOpening((n) => n + 1);
-                          }}
-                        >
-                          {product.name}
-                        </button>
-                      </h3>
-                      <p className="muted">{product.description}</p>
-                      <p className="price">
+        {visible.length === 0 && (
+          <div className="empty">
+            <p className="empty-title">
+              Nada encontrado{query.trim() ? ` para “${query.trim()}”` : ' nesta categoria'}.
+            </p>
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => {
+                setQuery('');
+                setCategoryId('');
+                // o botão some junto com o aviso: o foco vai para a busca
+                searchRef.current?.focus();
+              }}
+            >
+              Ver o cardápio completo
+            </button>
+          </div>
+        )}
+
+        {categories.map((category, categoryIndex) => {
+          const products = visible.filter((p) => p.categoryId === category.id);
+          if (!products.length) return null;
+          return (
+            <section key={category.id} aria-labelledby={`cat-${category.id}`}>
+              <h2 id={`cat-${category.id}`} className="category-title">
+                {category.name}
+              </h2>
+              <ul className="product-grid">
+                {products.map((product) => {
+                  const varies = catalog.optionGroups.some(
+                    (g) =>
+                      g.productId === product.id &&
+                      g.minSelect > 0 &&
+                      catalog.options.some((o) => o.groupId === g.id && o.priceDeltaCents > 0),
+                  );
+                  return (
+                    <li key={product.id} className="product-card">
+                      <span className="card-photo">
+                        <ProductPhoto product={product} shopSlug={shop.slug} eager={categoryIndex === 0} />
+                      </span>
+                      <div className="product-info">
+                        <h3>
+                          {/* o botão cobre o cartão inteiro (ver .stretched) */}
+                          <button
+                            type="button"
+                            className="stretched"
+                            onClick={() => {
+                              setSelected(product);
+                              setOpening((n) => n + 1);
+                            }}
+                          >
+                            {product.name}
+                          </button>
+                        </h3>
+                        <p className="muted">{product.description}</p>
+                      </div>
+                      <p className="price-tag">
                         {varies && <span className="from">a partir de </span>}
-                        {formatCents(product.priceCents)}
+                        <span>{formatCents(product.priceCents)}</span>
                       </p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
 
-      {totals.count > 0 && (
-        <Link className="cart-bar" href="/carrinho/">
-          <span>
-            Ver carrinho ({totals.count} {totals.count === 1 ? 'item' : 'itens'})
-          </span>
-          <strong>{formatCents(totals.cents)}</strong>
-        </Link>
-      )}
+        {totals.count > 0 && (
+          <Link className="cart-bar" href="/carrinho/">
+            <span className="cart-thumbs" aria-hidden="true">
+              {inCart.map((product, i) => (
+                <ProductPhoto key={i} product={product} shopSlug={shop.slug} decorative />
+              ))}
+            </span>
+            <span className="cart-bar-label">
+              Ver carrinho{' '}
+              <span className="nowrap">
+                ({totals.count} {totals.count === 1 ? 'item' : 'itens'})
+              </span>
+            </span>
+            <strong>{formatCents(totals.cents)}</strong>
+          </Link>
+        )}
+      </div>
 
       {selected && (
         <ProductDialog

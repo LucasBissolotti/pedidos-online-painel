@@ -6,7 +6,8 @@ import { formatCents } from '@/domain/money';
 import { describeOptions, MODE_LABELS, PAYMENT_LABELS, receiptText } from '@/domain/summary';
 import { useDemo } from '@/lib/demo-context';
 import { Loading } from './Chrome';
-import { Icon } from './Icon';
+import { EmptyScreen } from './EmptyScreen';
+import { ProductPhoto } from './ProductPhoto';
 
 // quem usa teclado ou leitor de tela cai direto no resultado do envio
 const focusOnMount = (element: HTMLElement | null) => element?.focus();
@@ -19,41 +20,69 @@ export function Confirmation() {
   const receipt = demo.findReceipt(orderId);
   if (!receipt) {
     return (
-      <div className="empty">
-        <h1>Pedido não encontrado</h1>
-        <p className="muted">O resumo fica salvo só no navegador que enviou o pedido.</p>
-        <Link className="button primary" href="/">
-          Ir para a vitrine
-        </Link>
-      </div>
+      <EmptyScreen title="Pedido não encontrado">
+        O resumo fica salvo só no navegador que enviou o pedido.
+      </EmptyScreen>
     );
   }
 
   const text = receiptText(receipt);
   const canShare = typeof navigator.share === 'function';
+  const shopSlug = demo.catalog.shops.find((s) => s.id === receipt.shopId)?.slug ?? demo.shop.slug;
 
   return (
-    <div className="confirmation">
-      <span className="success-mark" aria-hidden="true">
-        <Icon name="check" />
-      </span>
-      <h1 ref={focusOnMount} tabIndex={-1}>
-        Pedido #{receipt.code} enviado
-      </h1>
-      <p className="muted">
-        {receipt.shopName} já recebeu o pedido no painel desta demonstração.
-      </p>
+    <div className="wrap page confirmation">
+      <div className="confirmation-head">
+        <h1 ref={focusOnMount} tabIndex={-1}>
+          Pedido <span>#{receipt.code}</span> enviado
+        </h1>
+        <p>{receipt.shopName} já recebeu o pedido no painel desta demonstração.</p>
+        <div className="button-row">
+          <button
+            type="button"
+            className="button pop"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(text);
+                demo.announce('Resumo copiado.');
+              } catch {
+                demo.announce('Não foi possível copiar neste navegador.');
+              }
+            }}
+          >
+            Copiar resumo
+          </button>
+          {canShare && (
+            <button
+              type="button"
+              className="button ghost"
+              // o navegador rejeita a promessa quando a pessoa fecha o compartilhamento
+              onClick={() => navigator.share({ text }).catch(() => undefined)}
+            >
+              Compartilhar
+            </button>
+          )}
+          <Link className="button ghost" href="/painel/">
+            Ver no painel
+          </Link>
+        </div>
+      </div>
 
-      <section className="panel receipt" aria-label="Resumo do pedido">
+      <section className="slip receipt" aria-label="Resumo do pedido">
         <ul>
           {receipt.items.map((item, index) => (
             <li key={index}>
-              <span>
+              <ProductPhoto
+                product={demo.catalog.products.find((p) => p.id === item.productId)}
+                shopSlug={shopSlug}
+                decorative
+              />
+              <span className="receipt-item">
                 {item.qty}x {item.name}
                 {item.options.length > 0 && <small>{describeOptions(item)}</small>}
                 {item.note && <small>Obs.: {item.note}</small>}
               </span>
-              <span>{formatCents(item.unitPriceCents * item.qty)}</span>
+              <span className="receipt-price">{formatCents(item.unitPriceCents * item.qty)}</span>
             </li>
           ))}
         </ul>
@@ -76,38 +105,6 @@ export function Confirmation() {
           </div>
         </dl>
       </section>
-
-      <div className="button-row">
-        <button
-          type="button"
-          className="button primary"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(text);
-              demo.announce('Resumo copiado.');
-            } catch {
-              demo.announce('Não foi possível copiar neste navegador.');
-            }
-          }}
-        >
-          <Icon name="copy" />
-          Copiar resumo
-        </button>
-        {canShare && (
-          <button
-            type="button"
-            className="button"
-            // o navegador rejeita a promessa quando a pessoa fecha o compartilhamento
-            onClick={() => navigator.share({ text }).catch(() => undefined)}
-          >
-            <Icon name="share" />
-            Compartilhar
-          </button>
-        )}
-        <Link className="button" href="/painel/">
-          Ver no painel
-        </Link>
-      </div>
     </div>
   );
 }

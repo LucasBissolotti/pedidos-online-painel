@@ -18,48 +18,50 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
   const current = TABS.find((tab) => tab.href === `${pathname.replace(/\/$/, '')}/`);
 
   return (
-    <>
+    <div className={`panel-page ${current?.href === '/painel/' ? 'is-kitchen' : ''}`}>
       <div className="panel-bar">
-        <div>
-          <p className="eyebrow">Painel de gestão</p>
-          <p className="panel-shop">{demo?.shop.name ?? '…'}</p>
-        </div>
-        <nav aria-label="Painel">
-          <ul className="tabs">
-            {TABS.map((tab) => (
-              <li key={tab.href}>
-                <Link href={tab.href} aria-current={tab === current ? 'page' : undefined}>
-                  {tab.label}
-                </Link>
-              </li>
+        <div className="wrap wide panel-bar-inner">
+          {/* o nome da loja já está no cabeçalho, logo acima */}
+          <p className="panel-title">Painel de pedidos</p>
+          <nav aria-label="Painel">
+            <ul className="tabs">
+              {TABS.map((tab) => (
+                <li key={tab.href}>
+                  <Link href={tab.href} aria-current={tab === current ? 'page' : undefined}>
+                    {tab.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <fieldset className="segmented role-switcher">
+            <legend>Perfil (login simulado)</legend>
+            {(['owner', 'staff'] as Role[]).map((role) => (
+              <label key={role}>
+                <input
+                  type="radio"
+                  name="role"
+                  checked={demo?.role === role}
+                  disabled={!demo}
+                  onChange={() => {
+                    demo?.setRole(role);
+                    demo?.announce(`Perfil: ${ROLE_LABELS[role]} (login simulado).`);
+                  }}
+                />
+                <span>{ROLE_LABELS[role]}</span>
+              </label>
             ))}
-          </ul>
-        </nav>
-        <fieldset className="segmented role-switcher">
-          <legend>Perfil (login simulado)</legend>
-          {(['owner', 'staff'] as Role[]).map((role) => (
-            <label key={role}>
-              <input
-                type="radio"
-                name="role"
-                checked={demo?.role === role}
-                disabled={!demo}
-                onChange={() => {
-                  demo?.setRole(role);
-                  demo?.announce(`Perfil: ${ROLE_LABELS[role]} (login simulado).`);
-                }}
-              />
-              <span>{ROLE_LABELS[role]}</span>
-            </label>
-          ))}
-        </fieldset>
+          </fieldset>
+        </div>
       </div>
-      {current?.showsOrders && (
-        <p className="hint demo-note">
-          Pedidos de exemplo fictícios, gerados a partir da hora atual, mesmo com a loja fechada.
-        </p>
-      )}
-      {children}
-    </>
+      <div className="wrap wide panel-body">
+        {children}
+        {current?.showsOrders && (
+          <p className="hint demo-note">
+            Pedidos de exemplo fictícios, gerados a partir da hora atual, mesmo com a loja fechada.
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

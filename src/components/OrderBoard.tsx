@@ -35,6 +35,10 @@ function Board({ demo }: { demo: Demo }) {
   const all = useOrders(demo);
   const pendingFocus = useRef('');
   const board = useRef<HTMLDivElement>(null);
+  // no celular, Entregue e Cancelado começam recolhidas
+  const [expanded, setExpanded] = useState<OrderStatus[]>([]);
+  const expand = (status: OrderStatus) =>
+    setExpanded((current) => (current.includes(status) ? current : [...current, status]));
 
   // o cartão muda de coluna: o foco do teclado vai junto
   useEffect(() => {
@@ -52,6 +56,8 @@ function Board({ demo }: { demo: Demo }) {
     try {
       await demo.repo.updateStatus(demo.shop.id, order.id, to, demo.role);
       pendingFocus.current = order.id;
+      // o cartão precisa estar visível para receber o foco
+      expand(to);
       await demo.refresh();
       demo.announce(`Pedido #${orderCode(order.id)} movido para ${STATUS_LABELS[to]}.`);
     } catch (error) {
@@ -59,29 +65,64 @@ function Board({ demo }: { demo: Demo }) {
     }
   }
 
+  function jumpTo(status: OrderStatus) {
+    if (!isOpenStatus(status)) expand(status);
+    const title = document.getElementById(`col-${status}`);
+    title?.focus({ preventScroll: true });
+    title?.scrollIntoView({ block: 'start' });
+  }
+
+  const columns = STATUSES.map((status) => ({
+    status,
+    column: orders
+      .filter((o) => o.status === status)
+      .sort((a, b) =>
+        isOpenStatus(status)
+          ? a.createdAt.localeCompare(b.createdAt)
+          : b.statusChangedAt.localeCompare(a.statusChangedAt),
+      ),
+  }));
+
   return (
     <>
       <h1 className="sr-only">Pedidos</h1>
-      <p className="hint">
-        Entregues e cancelados aparecem por 12 horas.{' '}
-        {demo.role === 'owner'
-          ? 'O histórico completo alimenta o Relatório.'
-          : 'O atendente não acessa o histórico nem o faturamento.'}
-      </p>
+      {/* só no celular, onde as colunas ficam empilhadas */}
+      <nav className="board-jump" aria-label="Colunas do quadro">
+        {columns.map(({ status, column }) => (
+          <button key={status} type="button" data-status={status} onClick={() => jumpTo(status)}>
+            <strong>{column.length}</strong> <span>{STATUS_LABELS[status]}</span>
+          </button>
+        ))}
+      </nav>
       <div className="board" ref={board}>
-        {STATUSES.map((status) => {
-          const column = orders
-            .filter((o) => o.status === status)
-            .sort((a, b) =>
-              isOpenStatus(status)
-                ? a.createdAt.localeCompare(b.createdAt)
-                : b.statusChangedAt.localeCompare(a.statusChangedAt),
-            );
+        {columns.map(({ status, column }) => {
+          const collapsible = !isOpenStatus(status) && column.length > 0;
+          const collapsed = collapsible && !expanded.includes(status);
           return (
-            <section key={status} className="column" data-status={status} aria-labelledby={`col-${status}`}>
-              <h2 id={`col-${status}`}>
-                {STATUS_LABELS[status]} <span className="count">{column.length}</span>
+            <section
+              key={status}
+              className={`column ${collapsed ? 'is-collapsed' : ''}`}
+              data-status={status}
+              aria-labelledby={`col-${status}`}
+            >
+              <h2 id={`col-${status}`} tabIndex={-1}>
+                <span>{STATUS_LABELS[status]}</span> <span className="count">{column.length}</span>
               </h2>
+              {collapsible && (
+                <button
+                  type="button"
+                  className="column-toggle"
+                  aria-expanded={!collapsed}
+                  onClick={() =>
+                    setExpanded((current) =>
+                      collapsed ? [...current, status] : current.filter((s) => s !== status),
+                    )
+                  }
+                >
+                  {collapsed ? 'Mostrar' : 'Recolher'}
+                  <span className="sr-only"> {STATUS_LABELS[status]}</span>
+                </button>
+              )}
               {column.length === 0 && <p className="column-empty">Nenhum pedido aqui.</p>}
               <ul>
                 {column.map((order) => (
@@ -94,6 +135,12 @@ function Board({ demo }: { demo: Demo }) {
           );
         })}
       </div>
+      <p className="hint">
+        Entregues e cancelados aparecem por 12 horas.{' '}
+        {demo.role === 'owner'
+          ? 'O histórico completo alimenta o Relatório.'
+          : 'O atendente não acessa o histórico nem o faturamento.'}
+      </p>
     </>
   );
 }
@@ -134,9 +181,12 @@ function OrderCard({
       <ul className="order-items">
         {order.items.map((item, index) => (
           <li key={index}>
-            {item.qty}x {item.name}
-            {item.options.length > 0 && <small>{describeOptions(item)}</small>}
-            {item.note && <small className="note">Obs.: {item.note}</small>}
+            <span className="qty">{item.qty}x</span>{' '}
+            <span>
+              {item.name}
+              {item.options.length > 0 && <small>{describeOptions(item)}</small>}
+              {item.note && <small className="note">Obs.: {item.note}</small>}
+            </span>
           </li>
         ))}
       </ul>

@@ -1,5 +1,3 @@
-import { Icon } from './Icon';
-
 export function Stepper({
   value,
   label,
@@ -14,20 +12,20 @@ export function Stepper({
       {/* aria-disabled, e não disabled: o foco do teclado não se perde no limite */}
       <button
         type="button"
-        aria-label="Diminuir quantidade"
+        aria-label="Menos, diminuir quantidade"
         aria-disabled={value <= 1}
         onClick={() => value > 1 && onChange(value - 1)}
       >
-        <Icon name="minus" />
+        Menos
       </button>
       <span aria-live="polite">{value}</span>
       <button
         type="button"
-        aria-label="Aumentar quantidade"
+        aria-label="Mais, aumentar quantidade"
         aria-disabled={value >= 50}
         onClick={() => value < 50 && onChange(value + 1)}
       >
-        <Icon name="plus" />
+        Mais
       </button>
     </div>
   );

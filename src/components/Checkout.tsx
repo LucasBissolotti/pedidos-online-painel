@@ -11,7 +11,9 @@ import { describeOptions, MODE_LABELS, PAYMENT_LABELS } from '@/domain/summary';
 import type { FulfillmentMode, OrderItem, PaymentMethod } from '@/domain/types';
 import { useDemo, type Demo } from '@/lib/demo-context';
 import { Loading } from './Chrome';
-import { Icon } from './Icon';
+import { EmptyScreen } from './EmptyScreen';
+import { ProductPhoto } from './ProductPhoto';
+import { Select } from './Select';
 import { Stepper } from './Stepper';
 
 export function Checkout() {
@@ -63,7 +65,7 @@ function CheckoutForm({ demo }: { demo: Demo }) {
       item = null;
     }
     const product = catalog.products.find((p) => p.id === line.productId);
-    return { line, item, name: item?.name ?? product?.name ?? 'Produto' };
+    return { line, item, product, name: item?.name ?? product?.name ?? 'Produto' };
   });
   const available = lines.every((l) => l.item);
   const subtotal = subtotalOf(lines.flatMap((l) => (l.item ? [l.item] : [])));
@@ -71,15 +73,9 @@ function CheckoutForm({ demo }: { demo: Demo }) {
 
   if (!cart.length) {
     return (
-      <div className="empty">
-        <h1 ref={emptyTitleRef} tabIndex={-1}>
-          Seu carrinho está vazio
-        </h1>
-        <p className="muted">Escolha algo no cardápio de {shop.name}.</p>
-        <Link className="button primary" href="/">
-          Ir para a vitrine
-        </Link>
-      </div>
+      <EmptyScreen title="Seu carrinho está vazio" titleRef={emptyTitleRef}>
+        Escolha algo no cardápio de {shop.name}.
+      </EmptyScreen>
     );
   }
 
@@ -110,16 +106,17 @@ function CheckoutForm({ demo }: { demo: Demo }) {
   }
 
   return (
-    <>
+    <div className="wrap page">
       <h1>Carrinho e fechamento</h1>
       <div className="checkout">
-        <section className="panel" aria-labelledby="items-title">
+        <section className="cart" aria-labelledby="items-title">
           <h2 id="items-title" ref={itemsTitleRef} tabIndex={-1}>
             Seus itens
           </h2>
           <ul className="cart-lines">
-            {lines.map(({ line, item, name: productName }) => (
+            {lines.map(({ line, item, product, name: productName }) => (
               <li key={line.id}>
+                <ProductPhoto product={product} shopSlug={shop.slug} decorative />
                 <div className="cart-line-info">
                   <h3>{productName}</h3>
                   {item ? (
@@ -143,7 +140,6 @@ function CheckoutForm({ demo }: { demo: Demo }) {
                       demo.announce(`${productName} removido do carrinho.`);
                     }}
                   >
-                    <Icon name="trash" />
                     Remover<span className="sr-only"> {productName}</span>
                   </button>
                 </div>
@@ -155,7 +151,7 @@ function CheckoutForm({ demo }: { demo: Demo }) {
           </Link>
         </section>
 
-        <form className="panel" onSubmit={submit} aria-labelledby="form-title" noValidate>
+        <form className="slip" onSubmit={submit} aria-labelledby="form-title" noValidate>
           <h2 id="form-title">Seus dados</h2>
           <label className="field">
             <span>Nome</span>
@@ -195,14 +191,14 @@ function CheckoutForm({ demo }: { demo: Demo }) {
             <>
               <label className="field">
                 <span>Bairro</span>
-                <select value={zoneId} onChange={(e) => setZoneId(e.target.value)}>
+                <Select value={zoneId} onChange={(e) => setZoneId(e.target.value)}>
                   <option value="">Escolha o bairro</option>
                   {zones.map((z) => (
                     <option key={z.id} value={z.id}>
                       {z.name} ({formatCents(z.feeCents)})
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="field">
                 <span>Endereço</span>
@@ -217,7 +213,7 @@ function CheckoutForm({ demo }: { demo: Demo }) {
             </>
           )}
 
-          <fieldset className="option-group">
+          <fieldset className="option-group payment">
             <legend>Pagamento</legend>
             {(Object.keys(PAYMENT_LABELS) as PaymentMethod[]).map((value) => (
               <label key={value} className="choice">
@@ -272,6 +268,6 @@ function CheckoutForm({ demo }: { demo: Demo }) {
           </button>
         </form>
       </div>
-    </>
+    </div>
   );
 }

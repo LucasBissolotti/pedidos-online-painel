@@ -15,7 +15,7 @@ const STALE_AFTER_MS = 12 * HOUR_MS;
 const STALE_AFTER_CHANGE_MS = 48 * HOUR_MS;
 
 interface DemoState {
-  version: 1;
+  version: 2;
   seededAt: number;
   /** última alteração em pedidos ou produtos; null enquanto os dados estão como vieram */
   changedAt: number | null;
@@ -39,7 +39,7 @@ export class LocalDemoRepository implements OrderRepository {
     const now = this.clock();
     const catalog = buildCatalog();
     const state: DemoState = {
-      version: 1,
+      version: 2,
       seededAt: now.getTime(),
       changedAt: null,
       catalog,
@@ -59,7 +59,7 @@ export class LocalDemoRepository implements OrderRepository {
         const stale = state.changedAt
           ? now - state.changedAt > STALE_AFTER_CHANGE_MS
           : now - state.seededAt > STALE_AFTER_MS;
-        if (state.version === 1 && !stale) return state;
+        if (state.version === 2 && !stale) return state;
       } catch {
         // conteúdo corrompido: recomeça com os dados de exemplo
       }
@@ -160,6 +160,7 @@ export class LocalDemoRepository implements OrderRepository {
       }
       const fields = {
         categoryId: draft.categoryId, name, description, priceCents: price, active: draft.active,
+        ...(draft.art && { art: draft.art }),
       };
       if (draft.id) {
         const product = state.catalog.products.find((p) => p.id === draft.id && p.shopId === shopId);

@@ -1,12 +1,13 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { buildCatalog } from '@/data/catalog';
 import { buildDemoOrders } from '@/data/demo-orders';
 import { demoUsers, type DemoUser } from '@/db/demo-users';
 import { actingAs, setupDatabase, type SqlFile, type TransactionalRunner } from '@/db/setup';
 import { ROLE_LABELS } from '@/domain/access';
 import { formatCents } from '@/domain/money';
+import { Select } from './Select';
 
 interface Attempt {
   label: string;
@@ -31,7 +32,7 @@ const ATTEMPTS: Attempt[] = [
     sql: `select customer_name, status, total_cents\nfrom public.orders\nwhere shop_id = '${doce.id}'\norder by created_at desc limit 5;`,
   },
   {
-    label: 'Baixar o preço de um produto da Lanches Modelo',
+    label: 'Baixar preço na Lanches Modelo',
     sql: `update public.products set price_cents = 1\nwhere id = '${lanchesProduct.id}'\nreturning name, price_cents;`,
   },
   {
@@ -52,7 +53,7 @@ const plainProduct = catalog.products.find(
 )!;
 
 ATTEMPTS.push({
-  label: 'Enviar pedido com preço adulterado (R$ 0,01)',
+  label: 'Pedido com preço de R$ 0,01',
   sql: `-- ${plainProduct.name}: o preço real é ${formatCents(plainProduct.priceCents)}
 select public.create_order(
   '${lanches.id}', gen_random_uuid(),
@@ -60,6 +61,21 @@ select public.create_order(
   '[{"product_id": "${plainProduct.id}", "qty": 1, "price_cents": 1}]'::jsonb
 ) as resposta;`,
 });
+
+// a quebra de linha da resposta em JSON cai depois das vírgulas, não no meio das palavras
+const jsonCell = (value: unknown) =>
+  JSON.stringify(value)
+    .split(',')
+    .map((part, i) => (
+      <Fragment key={i}>
+        {i > 0 && (
+          <>
+            ,<wbr />
+          </>
+        )}
+        {part}
+      </Fragment>
+    ));
 
 const userLabel = (user: DemoUser) => `${ROLE_LABELS[user.role]} da ${user.shopName}`;
 
@@ -141,25 +157,35 @@ export function RlsPlayground({ stub, migrations }: { stub: string; migrations: 
     <div className="playground">
       <div className="playground-controls">
         <label className="field">
-          <span>Quem está perguntando</span>
-          <select ref={focusIfLost} value={who} onChange={(e) => { setWho(e.target.value); setOutcome(null); }}>
+          <span>
+            Quem está perguntando{' '}
+            <span className="tag" aria-hidden="true">
+              escolha na lista
+            </span>
+          </span>
+          <Select ref={focusIfLost} value={who} onChange={(e) => { setWho(e.target.value); setOutcome(null); }}>
             <option value="anon">Visitante anônimo</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>
                 {userLabel(u)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="field">
-          <span>O que tentar</span>
-          <select value={attempt} onChange={(e) => { setAttempt(Number(e.target.value)); setOutcome(null); }}>
+          <span>
+            O que tentar{' '}
+            <span className="tag" aria-hidden="true">
+              escolha na lista
+            </span>
+          </span>
+          <Select value={attempt} onChange={(e) => { setAttempt(Number(e.target.value)); setOutcome(null); }}>
             {ATTEMPTS.map((a, i) => (
               <option key={a.label} value={i}>
                 {a.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <button type="button" className="button primary" onClick={execute}>
           Executar
@@ -205,7 +231,7 @@ export function RlsPlayground({ stub, migrations }: { stub: string; migrations: 
                           {value instanceof Date
                             ? value.toLocaleDateString('pt-BR', { timeZone: 'UTC' })
                             : typeof value === 'object'
-                              ? JSON.stringify(value)
+                              ? jsonCell(value)
                               : String(value)}
                         </td>
                       ))}

@@ -39,19 +39,20 @@ Se a loja estiver fechada no horário da visita, o botão **Simular loja aberta*
 
 | Tela | O que faz |
 | --- | --- |
-| Vitrine | Categorias, busca (sem exigir acentos), aberto ou fechado |
+| Vitrine | Capa e identidade por loja, categorias fixas no topo, busca (sem exigir acentos), aberto ou fechado |
 | Produto | Variações, adicionais, quantidade e observação |
 | Carrinho | Retirada ou entrega com taxa por bairro; pagamento apenas informativo |
 | Confirmação | Resumo para copiar ou compartilhar, sem telefone |
-| Painel de pedidos | Cinco colunas, mudança de status por botões, cancelamento com confirmação |
-| Produtos | Criar, editar, pausar e reativar (só o dono); nome único por loja e preço acima de zero |
+| Painel de pedidos | Cinco colunas, mudança de status por botões, cancelamento com confirmação; no celular, atalhos com a contagem de cada coluna |
+| Produtos | Criar, editar, pausar e reativar (só o dono), com escolha de uma foto ainda não usada; nome único por loja e preço acima de zero |
 | Relatório | Vendas por dia, ticket médio, mais pedidos e CSV (só o dono) |
 | Segurança | Matriz de permissões, resultado dos testes, SQL e um banco no navegador |
+| Créditos | Autor, origem e licença de cada foto, gerados a partir de `CREDITOS.md` |
 
 ## Stack
 
 Next.js (App Router, `output: 'export'`), React, TypeScript em modo `strict`, PWA com service worker
-próprio, migrações SQL para Supabase/PostgreSQL, PGlite, Vitest, Playwright, axe, GitHub Actions e
+próprio, fontes hospedadas no próprio site (Young Serif, Anton e Karla), migrações SQL para Supabase/PostgreSQL, PGlite, Vitest, Playwright, axe, GitHub Actions e
 GitHub Pages. Nenhum serviço externo é chamado.
 
 ## Modelo de dados
@@ -158,6 +159,10 @@ A tela Segurança mostra o resultado gerado durante o build. Se um teste falhar,
 - **Banco da tela Segurança:** um PGlite separado, em memória, com dados de exemplo. Ele não se
   conecta aos pedidos feitos nas outras telas.
 - **Pagamento e mensagens:** nada é cobrado nem enviado.
+- **Fotos:** são imagens de bancos livres, só para ilustrar o cardápio. A lista com autor, origem e
+  licença de cada uma está em [`CREDITOS.md`](CREDITOS.md) e na página `/creditos/` do site. No
+  painel, um produto recebe uma das fotos do projeto ou fica sem foto, com o nome sobre a imagem da
+  loja; não há envio de arquivo.
 
 Os dados de exemplo são gerados em relação à data atual. Sem alterações, são renovados depois de
 12 horas; depois de alguma mudança em pedidos ou produtos, só após 48 horas sem mexer.
@@ -206,4 +211,5 @@ scripts/            relatório de segurança, pós-build, servidor estático e i
 
 ## Licença
 
-[MIT](LICENSE).
+Código sob licença [MIT](LICENSE). As fotos seguem as licenças indicadas em
+[`CREDITOS.md`](CREDITOS.md).

@@ -26,10 +26,10 @@ const WRONG_SHOP: Record<string, RegExp> = {
   'lanches-modelo': /aniversário|festa|cobertura|presente/i,
 };
 const ONLY_FOR: [word: RegExp, arts: ArtKind[]][] = [
-  [/cebola|molho/i, ['burger']],
+  [/cebola|molho/i, ['burger', 'chicken-burger', 'veggie-burger']],
   [/\bsal\b/i, ['fries']],
-  [/açúcar/i, ['coffee', 'juice']],
-  [/gelo|gelad/i, ['juice', 'soda', 'water']],
+  [/açúcar/i, ['coffee', 'juice', 'juice-natural']],
+  [/gelo|gelad/i, ['juice', 'juice-natural', 'soda', 'water']],
 ];
 
 describe('observações dos pedidos de exemplo', () => {

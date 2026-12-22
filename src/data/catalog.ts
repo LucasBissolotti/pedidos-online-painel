@@ -87,7 +87,7 @@ const SEEDS: ShopSeed[] = [
           },
           {
             name: 'Cupcake de baunilha', art: 'cupcake', price: 950,
-            description: 'Com cobertura de creme de manteiga.',
+            description: 'Massa de baunilha com creme de manteiga de morango.',
           },
           {
             name: 'Brownie com nozes', art: 'brownie', price: 1200,
@@ -128,13 +128,13 @@ const SEEDS: ShopSeed[] = [
             ],
           },
           {
-            name: 'Burger de frango', art: 'burger', price: 2100,
+            name: 'Burger de frango', art: 'chicken-burger', price: 2100,
             description: 'Filé empanado, maionese de ervas e salada.',
             groups: [extras('Adicionais', ['Bacon', 500], ['Queijo extra', 400])],
           },
           {
-            name: 'Burger vegetariano', art: 'burger', price: 2400,
-            description: 'Disco de grão-de-bico, queijo e cebola roxa.',
+            name: 'Burger vegetariano', art: 'veggie-burger', price: 2400,
+            description: 'Disco de legumes e grãos na chapa, abacate, picles, alface e tomate.',
           },
         ],
       },
@@ -156,7 +156,7 @@ const SEEDS: ShopSeed[] = [
             name: 'Refrigerante lata', art: 'soda', price: 600, description: '350 ml, gelado.',
             groups: [single('Sabor', ['Cola', 0], ['Guaraná', 0], ['Limão', 0])],
           },
-          { name: 'Suco natural', art: 'juice', price: 900, description: 'Laranja ou a fruta do dia.' },
+          { name: 'Suco natural', art: 'juice-natural', price: 900, description: 'Laranja ou a fruta do dia.' },
           { name: 'Água mineral', art: 'water', price: 400, description: '500 ml.' },
         ],
       },

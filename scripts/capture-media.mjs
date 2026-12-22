@@ -29,6 +29,17 @@ async function open(options) {
 async function ready(page, path, selector) {
   await page.goto(BASE + path);
   await page.locator(selector).first().waitFor();
+  await loaded(page);
+}
+
+// fontes e fotos da primeira dobra prontas antes de fotografar a tela
+async function loaded(page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all(
+      [...document.images].filter((i) => i.loading !== 'lazy').map((i) => i.decode().catch(() => {})),
+    );
+  });
 }
 
 try {
@@ -44,6 +55,9 @@ try {
   await ready(phone, '?loja=lanches-modelo', '.product-card');
   await phone.getByRole('button', { name: 'Burger clássico' }).click();
   await phone.getByRole('dialog').getByLabel('Bacon').check();
+  // mostra o fim da foto, o preço e as escolhas na mesma imagem
+  await phone.locator('.dialog-body').evaluate((body) => body.scrollTo(0, 40));
+  await loaded(phone);
   await phone.screenshot({ path: 'docs/celular.png' });
 
   // GIF do fluxo: pedido na vitrine até o painel
@@ -54,6 +68,7 @@ try {
   const frame = async (delay, { keepToast = false } = {}) => {
     if (!keepToast) await toast.waitFor({ state: 'detached' });
     await page.evaluate(() => window.scrollTo(0, 0));
+    await loaded(page);
     await page.waitForTimeout(350);
     frames.push({ png: PNG.sync.read(await page.screenshot()), delay });
   };

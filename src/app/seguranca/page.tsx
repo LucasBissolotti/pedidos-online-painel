@@ -35,23 +35,27 @@ const generatedAt = new Intl.DateTimeFormat('pt-BR', {
 
 export default function Page() {
   return (
-    <div className="security">
-      <h1>Segurança: quem pode ver o quê</h1>
-      <p className="lead">
-        A regra mora no banco, não na tela. As migrações SQL usam privilégios e Row Level Security
-        (RLS) do PostgreSQL, e o total de cada pedido é recalculado por uma função do banco.
-      </p>
-      <p className="notice">
-        <span>
-          <strong>O que é simulado aqui:</strong> esta página é estática. As telas de pedidos usam o
-          armazenamento do navegador e o seletor de perfil é um login de mentira. A segurança real
-          está nas migrações e é verificada pelos testes abaixo.
-        </span>
-      </p>
+    <div className="wrap security">
+      <header className="security-head">
+        <h1>Segurança: quem pode ver o quê</h1>
+        <div>
+          <p className="lead">
+            A regra mora no banco, não na tela. As migrações SQL usam privilégios e Row Level Security
+            (RLS) do PostgreSQL, e o total de cada pedido é recalculado por uma função do banco.
+          </p>
+          <p className="notice">
+            <span>
+              <strong>O que é simulado aqui:</strong> esta página é estática. As telas de pedidos usam
+              o armazenamento do navegador e o seletor de perfil é um login de mentira. A segurança
+              real está nas migrações e é verificada pelos testes abaixo.
+            </span>
+          </p>
+        </div>
+      </header>
 
-      <section className="panel" aria-labelledby="matrix">
+      <section className="chapter" aria-labelledby="matrix">
         <h2 id="matrix">Matriz de permissões</h2>
-        <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="matrix">
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Tabela da matriz de permissões">
           <table className="matrix">
             <thead>
               <tr>
@@ -77,52 +81,58 @@ export default function Page() {
         </div>
       </section>
 
-      <section className="panel" aria-labelledby="results">
+      <section className="chapter" aria-labelledby="results">
         <h2 id="results">Resultado dos testes de banco</h2>
-        <p className="test-summary">
-          <strong>
-            {report.passed} de {report.total} passaram
-          </strong>{' '}
-          <span className="muted">
-            no PostgreSQL {report.postgres} (PGlite), executados em {generatedAt}, durante a geração
-            desta versão do site.
-          </span>
-        </p>
-        {groups.map((group) => {
-          const tests = report.tests.filter((t) => t.group === group);
-          return (
-            <details key={group}>
-              <summary>
-                {group} <span className="count">{tests.length}</span>
-              </summary>
-              <ul className="test-list">
-                {tests.map((t, i) => (
-                  <li key={i} className={t.passed ? 'passed' : 'failed'}>
-                    <span className="sr-only">{t.passed ? 'Passou: ' : 'Falhou: '}</span>
-                    {t.name}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          );
-        })}
+        <div>
+          <p className="test-summary">
+            <strong>
+              {report.passed} de {report.total} passaram
+            </strong>{' '}
+            <span className="muted">
+              no PostgreSQL {report.postgres} (PGlite), executados em {generatedAt}, durante a geração
+              desta versão do site.
+            </span>
+          </p>
+          {groups.map((group) => {
+            const tests = report.tests.filter((t) => t.group === group);
+            return (
+              <details key={group}>
+                <summary>
+                  <span>{group}</span> <span className="count">{tests.length}</span>
+                </summary>
+                <ul className="test-list">
+                  {tests.map((t, i) => (
+                    <li key={i} className={t.passed ? 'passed' : 'failed'}>
+                      <span className="verdict">{t.passed ? 'passou' : 'falhou'}</span>{' '}
+                      <span>{t.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            );
+          })}
+        </div>
       </section>
 
-      <section className="panel" aria-labelledby="try">
+      <section className="chapter" aria-labelledby="try">
         <h2 id="try">Experimente furar as regras</h2>
         <RlsPlayground stub={stub} migrations={migrations} />
       </section>
 
-      <section className="panel" aria-labelledby="sql">
+      <section className="chapter" aria-labelledby="sql">
         <h2 id="sql">Políticas e funções</h2>
-        {migrations.map((m) => (
-          <details key={m.name}>
-            <summary>{m.name}</summary>
-            <pre className="code" tabIndex={0}>
-              {m.sql}
-            </pre>
-          </details>
-        ))}
+        <div>
+          {migrations.map((m) => (
+            <details key={m.name}>
+              <summary>
+                <span>{m.name}</span>
+              </summary>
+              <pre className="code" tabIndex={0}>
+                {m.sql}
+              </pre>
+            </details>
+          ))}
+        </div>
       </section>
     </div>
   );

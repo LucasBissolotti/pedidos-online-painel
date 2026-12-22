@@ -15,7 +15,10 @@ export interface Category {
 
 export type ArtKind =
   | 'cake' | 'carrot-cake' | 'pie' | 'candy' | 'cupcake' | 'brownie' | 'coffee' | 'juice'
-  | 'burger' | 'fries' | 'rings' | 'soda' | 'water' | 'box';
+  | 'burger' | 'chicken-burger' | 'veggie-burger' | 'fries' | 'rings' | 'soda' | 'juice-natural'
+  | 'water' | 'pudding' | 'hot-dog'
+  // fotos de reserva para produtos criados no painel
+  | 'cheesecake' | 'donut' | 'milkshake' | 'combo' | 'box';
 
 export interface Product {
   id: string;

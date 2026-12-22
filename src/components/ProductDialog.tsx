@@ -5,8 +5,7 @@ import { DomainError } from '@/domain/errors';
 import { formatCents } from '@/domain/money';
 import { priceItem } from '@/domain/pricing';
 import type { Catalog, ItemSelection, Product } from '@/domain/types';
-import { Icon } from './Icon';
-import { ProductArt } from './ProductArt';
+import { ProductPhoto } from './ProductPhoto';
 import { Stepper } from './Stepper';
 
 interface Props {
@@ -47,6 +46,7 @@ export function ProductDialog({ catalog, product, onClose, onAdd }: Props) {
   }
 
   const close = () => ref.current?.close();
+  const shopSlug = catalog.shops.find((s) => s.id === product.shopId)!.slug;
 
   return (
     <dialog
@@ -64,69 +64,81 @@ export function ProductDialog({ catalog, product, onClose, onAdd }: Props) {
           close();
         }}
       >
+        {/* fora da área que rola: continua à mão no fim das opções */}
+        <button type="button" className="dialog-close" onClick={close}>
+          Fechar
+        </button>
         <div className="dialog-body">
-          <div className="dialog-hero">
-            <ProductArt art={product.art} />
-            <button type="button" className="icon-button dialog-close" aria-label="Fechar" onClick={close}>
-              <Icon name="close" />
-            </button>
+          <div className="dialog-side">
+            <ProductPhoto product={product} shopSlug={shopSlug} eager />
+            <div className="dialog-heading">
+              <h2 id="product-title">{product.name}</h2>
+              <p>{product.description}</p>
+              <p className="price">{formatCents(product.priceCents)}</p>
+            </div>
           </div>
-          <h2 id="product-title">{product.name}</h2>
-          <p className="muted">{product.description}</p>
-          <p className="price">{formatCents(product.priceCents)}</p>
+          <div className="dialog-options">
+            {groups.map((group) => {
+              const radio = group.minSelect === 1 && group.maxSelect === 1;
+              const inGroup = optionsOf(group.id);
+              const count = inGroup.filter((o) => chosen.includes(o.id)).length;
+              return (
+                <fieldset key={group.id} className="option-group">
+                  <legend>
+                    {group.name}{' '}
+                    <span className="tag">{group.minSelect > 0 ? 'obrigatório' : 'opcional'}</span>
+                  </legend>
+                  {inGroup.map((option) => {
+                    const checked = chosen.includes(option.id);
+                    return (
+                      <label key={option.id} className="choice">
+                        <input
+                          type={radio ? 'radio' : 'checkbox'}
+                          name={group.id}
+                          checked={checked}
+                          disabled={!radio && !checked && count >= group.maxSelect}
+                          onChange={() =>
+                            setChosen((current) => {
+                              if (radio) {
+                                const others = current.filter((id) => !inGroup.some((o) => o.id === id));
+                                return [...others, option.id];
+                              }
+                              return checked
+                                ? current.filter((id) => id !== option.id)
+                                : [...current, option.id];
+                            })
+                          }
+                        />
+                        <span className="choice-name">
+                          <span>{option.name}</span>
+                          {/* reforço visual da caixa marcada; o leitor de tela já anuncia o estado */}
+                          {!radio && checked && (
+                            <span className="choice-state" aria-hidden="true">
+                              adicionado
+                            </span>
+                          )}
+                        </span>
+                        <span className="choice-price">
+                          {option.priceDeltaCents > 0 ? `+ ${formatCents(option.priceDeltaCents)}` : ''}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              );
+            })}
 
-          {groups.map((group) => {
-            const radio = group.minSelect === 1 && group.maxSelect === 1;
-            const inGroup = optionsOf(group.id);
-            const count = inGroup.filter((o) => chosen.includes(o.id)).length;
-            return (
-              <fieldset key={group.id} className="option-group">
-                <legend>
-                  {group.name}{' '}
-                  <span className="tag">{group.minSelect > 0 ? 'obrigatório' : 'opcional'}</span>
-                </legend>
-                {inGroup.map((option) => {
-                  const checked = chosen.includes(option.id);
-                  return (
-                    <label key={option.id} className="choice">
-                      <input
-                        type={radio ? 'radio' : 'checkbox'}
-                        name={group.id}
-                        checked={checked}
-                        disabled={!radio && !checked && count >= group.maxSelect}
-                        onChange={() =>
-                          setChosen((current) => {
-                            if (radio) {
-                              const others = current.filter((id) => !inGroup.some((o) => o.id === id));
-                              return [...others, option.id];
-                            }
-                            return checked
-                              ? current.filter((id) => id !== option.id)
-                              : [...current, option.id];
-                          })
-                        }
-                      />
-                      <span>{option.name}</span>
-                      <span className="choice-price">
-                        {option.priceDeltaCents > 0 ? `+ ${formatCents(option.priceDeltaCents)}` : ''}
-                      </span>
-                    </label>
-                  );
-                })}
-              </fieldset>
-            );
-          })}
-
-          <label className="field">
-            <span>Observação (opcional)</span>
-            <textarea
-              rows={2}
-              maxLength={200}
-              value={note}
-              placeholder="Ex.: sem cebola"
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </label>
+            <label className="field">
+              <span>Observação (opcional)</span>
+              <textarea
+                rows={2}
+                maxLength={200}
+                value={note}
+                placeholder="Ex.: sem cebola"
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </label>
+          </div>
         </div>
         <div className="dialog-footer">
           <Stepper value={qty} label={product.name} onChange={setQty} />
